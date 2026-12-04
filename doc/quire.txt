@@ -1,0 +1,218 @@
+*quire.txt*  Real Markdown rendering inside your terminal
+
+Author:  Elias F.
+License: GPL-2.0
+
+==============================================================================
+CONTENTS                                                      *quire-contents*
+
+  1. Introduction ............................................ |quire-intro|
+  2. Requirements ..................................... |quire-requirements|
+  3. Setup ................................................... |quire-setup|
+  4. Commands ............................................. |quire-commands|
+  5. Mappings ............................................. |quire-mappings|
+  6. Configuration .......................................... |quire-config|
+  7. Themes ................................................. |quire-themes|
+  8. Highlight groups ................................... |quire-highlights|
+  9. Lua API .................................................. |quire-api|
+ 10. Command-line viewer ...................................... |quire-cli|
+
+==============================================================================
+1. INTRODUCTION                                                  *quire-intro*
+
+Quire renders Markdown the way a browser does (proportional fonts, real
+heading sizes, styled tables, highlighted code, GitHub alerts, task lists and
+images) and draws the result as pixels in a split next to your buffer, using
+the kitty graphics protocol with unicode placeholders.
+
+The page is transparent, so the terminal background shows through, and its
+colours follow your colorscheme. The Markdown buffer itself is untouched.
+
+How it works: buffer -> Python-Markdown -> HTML -> headless browser, rendered
+on black and on white -> difference matting for exact alpha -> image chunks
+of whole terminal rows -> one preview line per image row. The preview scrolls
+like text and follows the cursor in the source buffer.
+
+==============================================================================
+2. REQUIREMENTS                                           *quire-requirements*
+
+- Neovim 0.11 or newer
+- snacks.nvim with `image` enabled (terminal detection and graphics I/O)
+- A terminal with kitty graphics placeholders: Ghostty or kitty
+- `python3` and `magick` (ImageMagick 7) in $PATH
+- A browser to render with: Firefox (or a fork: LibreWolf, Zen, Floorp, ...)
+  or any Chromium-based one (Chrome, Chromium, Brave, Edge, Vivaldi, Helium,
+  ...). Your default browser is used when it is one of these; Safari can't
+  render headless, so on a Safari-only Mac install Firefox or Chrome.
+- `chafa`, only for the |quire-cli| viewer
+
+The Python packages (Python-Markdown, Pygments) are downloaded on first use
+into `$XDG_DATA_HOME/quire` (see |quire-install|). Run |:checkhealth| quire to
+check everything.
+
+==============================================================================
+3. SETUP                                                         *quire-setup*
+
+Nothing has to be called: the plugin works with its defaults as soon as it is
+on the 'runtimepath'. To change options, either call |quire.setup()| or set
+|g:quire| before the plugin loads.
+
+With lazy.nvim: >lua
+    {
+      "zanexGHG/quire.nvim",
+      dependencies = { "folke/snacks.nvim" },
+      build = ":Quire install",
+      ft = "markdown",
+      cmd = "Quire",
+      keys = { { "<leader>mp", "<cmd>Quire<cr>", desc = "Markdown preview" } },
+      opts = {},
+    }
+<
+==============================================================================
+4. COMMANDS                                                   *quire-commands*
+
+                                                                      *:Quire*
+:Quire [subcommand]     Without a subcommand: `toggle`.
+
+  toggle                Open or close the preview for the current buffer.
+                        Works in any buffer, whatever its 'filetype': a
+                        `notes.txt` with Markdown in it renders the same.
+  open                  Open (or re-render) the preview.
+  close                 Close the preview.
+  refresh               Force a re-render.
+  browser               Open the same rendering in your default browser.
+  theme [{name}]        Switch theme (completes names), see |quire-themes|.
+                        Without {name}: show the active theme.
+  install               (Re)download the Python dependencies.   *quire-install*
+
+In the preview window: `q` closes it, `r` re-renders, `o` opens the browser.
+`:q` in the source window closes its preview too.
+
+==============================================================================
+5. MAPPINGS                                                   *quire-mappings*
+
+Quire defines no global mappings. Map these yourself:
+
+  *<Plug>(QuireToggle)*    toggle the preview
+  *<Plug>(QuireBrowser)*   open the rendering in the browser
+>lua
+    vim.keymap.set("n", "<leader>mp", "<Plug>(QuireToggle)", { remap = true })
+<
+==============================================================================
+6. CONFIGURATION                                *quire-config* *g:quire*
+
+Options, with their defaults: >lua
+    require("quire").setup({
+      auto_open = true,    -- open the preview for every Markdown file
+      theme = "auto",      -- see |quire-themes|
+      themes = {},         -- your own named themes
+      overrides = {},      -- colours applied on top of any theme
+      auto_install = true, -- download the Python packages on first use
+      max_width = 110,     -- page width cap, in columns
+      width = 0.5,         -- preview split width (fraction of the editor)
+      split = "right",     -- "right" | "left" | "below" | "above"
+      zoom = 1.0,          -- text size multiplier
+      live = true,         -- re-render while typing, not only on save
+      debounce = 300,      -- milliseconds
+      sync_scroll = true,  -- the preview follows the cursor
+      python = "python3",  -- interpreter for the renderer
+      engine = nil,        -- browser that renders, e.g. "firefox" or
+                           -- "helium-browser"; nil: default browser
+      browser = nil,       -- command for `:Quire browser`, e.g. "firefox";
+                           -- nil: system default (xdg-open / open)
+    })
+<
+The same table can be set as `vim.g.quire` instead of calling setup().
+
+`auto_open` only applies to buffers with 'filetype' markdown. Dismissing a
+preview (`q`, |:Quire| `toggle`) keeps it closed for that buffer.
+
+==============================================================================
+7. THEMES                                                       *quire-themes*
+
+With `theme = "auto"` Quire follows the colorscheme and re-renders on
+|ColorScheme| and when 'background' changes:
+
+1. If Quire ships a tuned theme for the colorscheme, it is used. Built-in:
+   `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`,
+   `catppuccin-latte`, `tokyonight`, `gruvbox-dark`, `rose-pine`.
+2. Otherwise page colours are read from the |quire-highlights| groups, which
+   link to the groups the colorscheme already styles.
+3. Code blocks always use your syntax groups (`@keyword`, `@string`, ...).
+
+Any theme name can be set instead of "auto", or a table, or a function
+returning either. Your own themes start from a built-in one: >lua
+    opts = {
+      theme = "mine",
+      themes = {
+        mine = { base = "tokyonight", h1 = "#ff9e64", syntax = { keyword = "#f7768e" } },
+      },
+      overrides = { link = "#7dcfff" },
+    }
+<
+Page colour keys: `text muted faint border quote surface shade bg h1 h2 h3 h4
+h5 h6 strong em link code marker note tip important warning caution`.
+Syntax keys (in `syntax`): `comment keyword type constant string escape number
+function builtin property tag attribute variable operator punctuation`.
+A built-in theme is a JSON file in `assets/themes/`.
+
+==============================================================================
+8. HIGHLIGHT GROUPS                                         *quire-highlights*
+
+Each page colour has a group, linked by default (|:hi-default|) to a standard
+group. Set one to restyle the page, in your config or a colorscheme: >lua
+    vim.api.nvim_set_hl(0, "QuireH1", { fg = "#ff79c6" })
+<
+  Group              Default link                  Used for ~
+  QuireText          Normal                        body text
+  QuireMuted         Comment                       quotes, footnotes
+  QuireFaint         NonText                       strikethrough, checkboxes
+  QuireBorder        WinSeparator                  rules, table borders
+  QuireQuote         @markup.quote                 quote bar
+  QuireH1 .. QuireH6 @markup.heading.N.markdown    headings
+  QuireStrong        @markup.strong                bold
+  QuireEm            @markup.italic                italic
+  QuireLink          @markup.link.url              links
+  QuireCode          @markup.raw                   inline code
+  QuireListMarker    @markup.list                  bullets, table headers
+  QuireNote          DiagnosticInfo                > [!NOTE]
+  QuireTip           DiagnosticOk                  > [!TIP], done tasks
+  QuireImportant     Statement                     > [!IMPORTANT]
+  QuireWarning       DiagnosticWarn                > [!WARNING]
+  QuireCaution       DiagnosticError               > [!CAUTION]
+  QuireBackground    Normal (bg)                   browser page background
+  QuireSurface       CursorLine (bg)               inline code, table header
+  QuireShade         NormalFloat (bg)              code blocks, quotes
+
+The foreground is used, or the background for the last three.
+
+==============================================================================
+9. LUA API                                                         *quire-api*
+
+require("quire").setup({opts})                                *quire.setup()*
+    Merge {opts} into the configuration. Optional.
+
+require("quire").toggle([{buf}])                             *quire.toggle()*
+require("quire").open([{buf}])                                 *quire.open()*
+require("quire").close([{buf}])                               *quire.close()*
+require("quire").refresh([{buf}])                           *quire.refresh()*
+require("quire").browser([{buf}])                           *quire.browser()*
+    Same as the |:Quire| subcommands; {buf} defaults to the current buffer.
+
+require("quire").set_theme({name})                        *quire.set_theme()*
+    Switch theme and re-render all open previews.
+
+require("quire").install([{callback}])                      *quire.install()*
+    Download the Python packages; {callback} receives `true` on success.
+
+==============================================================================
+10. COMMAND-LINE VIEWER                                            *quire-cli*
+
+`python/quire.py` renders a file straight into the terminal: >sh
+    python/quire.py README.md
+    python/quire.py README.md --theme rose-pine
+    python/quire.py README.md --browser
+    python/quire.py --list-themes
+    python/quire.py --install
+<
+ vim:tw=78:ts=8:noet:ft=help:norl:

@@ -1,0 +1,105 @@
+/* Quire page styles. Colours are semantic variables filled in from the active theme
+   (assets/themes/*.json, merged with Neovim highlight groups by the plugin). */
+
+html, body { margin: 0; padding: 0; background: var(--page-bg, var(--bg)); }
+body { overflow: hidden; }
+
+/* opened in a browser (:Quire browser): scrollable, centred column like GitHub's */
+html.browser { min-height: 100%; }
+html.browser body { overflow: auto; }
+html.browser .markdown-body { max-width: 980px; margin: 0 auto; padding: 45px; }
+html.browser pre { white-space: pre; overflow-x: auto; }
+@media (max-width: 767px) { html.browser .markdown-body { padding: 15px; } }
+
+.markdown-body {
+  box-sizing: border-box;
+  padding: 18px 24px 32px;
+  color: var(--text);
+  font-family: "Inter", "Cantarell", "Noto Sans", "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  word-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+.markdown-body > :first-child { margin-top: 0 !important; }
+
+h1, h2, h3, h4, h5, h6 { font-weight: 700; line-height: 1.25; margin: 1.6em 0 0.6em; }
+h1 { font-size: 2.1em; color: var(--h1); padding-bottom: .3em; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+h2 { font-size: 1.6em; color: var(--h2); padding-bottom: .25em; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+h3 { font-size: 1.3em; color: var(--h3); }
+h4 { font-size: 1.1em; color: var(--h4); }
+h5 { font-size: 1em; color: var(--h5); }
+h6 { font-size: .9em; color: var(--h6); }
+
+p, ul, ol, blockquote, pre, table, dl, details { margin: 0 0 1em; }
+a { color: var(--link); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--link) 40%, transparent); }
+strong { color: var(--strong); }
+em { color: var(--em); }
+del { color: var(--faint); }
+hr { height: 2px; border: 0; margin: 2em 0; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+img { max-width: 100%; border-radius: 8px; }
+
+ul, ol { padding-left: 1.8em; }
+li + li { margin-top: .25em; }
+li::marker { color: var(--marker); }
+li.task { list-style: none; margin-left: -1.4em; }
+li.task input {
+  appearance: none; width: 1em; height: 1em; margin: 0 .5em 0 0; vertical-align: -.12em;
+  border: 2px solid var(--faint); border-radius: 4px;
+}
+li.task input:checked { background: var(--tip); border-color: var(--tip); }
+
+code, pre, kbd { font-family: "JetBrainsMono Nerd Font", "MesloLGS Nerd Font", "FantasqueSansM Nerd Font", monospace; }
+code {
+  font-size: .88em; padding: .15em .4em; border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent); color: var(--code);
+}
+pre, .hl {
+  background: color-mix(in srgb, var(--shade) 55%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 10px;
+}
+.hl { margin: 0 0 1em; }
+.hl pre { margin: 0; border: 0; }
+pre { padding: 14px 18px; overflow: hidden; white-space: pre-wrap; font-size: .86em; line-height: 1.5; }
+pre code { background: none; padding: 0; color: var(--text); font-size: 1em; }
+kbd {
+  font-size: .8em; padding: .1em .45em; border-radius: 5px;
+  background: var(--surface); border: 1px solid var(--border); border-bottom-width: 3px;
+}
+
+blockquote {
+  margin-left: 0; padding: .4em 1.1em; color: var(--muted);
+  border-left: 4px solid var(--quote); background: color-mix(in srgb, var(--shade) 40%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+blockquote > :last-child { margin-bottom: 0; }
+
+.alert { color: var(--text); }
+.alert-title { font-weight: 700; margin-bottom: .3em; }
+.alert-title .icon { font-family: "MesloLGS Nerd Font", monospace; margin-right: .45em; }
+.alert-note { border-color: var(--note); } .alert-note .alert-title { color: var(--note); }
+.alert-tip { border-color: var(--tip); } .alert-tip .alert-title { color: var(--tip); }
+.alert-important { border-color: var(--important); } .alert-important .alert-title { color: var(--important); }
+.alert-warning { border-color: var(--warning); } .alert-warning .alert-title { color: var(--warning); }
+.alert-caution { border-color: var(--caution); } .alert-caution .alert-title { color: var(--caution); }
+
+/* python-markdown "!!! note" admonitions */
+.admonition { padding: .5em 1.1em; border-left: 4px solid var(--note); background: color-mix(in srgb, var(--shade) 40%, transparent); border-radius: 0 8px 8px 0; margin-bottom: 1em; }
+.admonition-title { font-weight: 700; color: var(--note); margin-bottom: .3em; }
+.admonition.warning { border-color: var(--warning); } .admonition.warning .admonition-title { color: var(--warning); }
+.admonition.danger, .admonition.error { border-color: var(--caution); } .admonition.danger .admonition-title { color: var(--caution); }
+.admonition.tip, .admonition.hint { border-color: var(--tip); } .admonition.tip .admonition-title { color: var(--tip); }
+
+table { border-collapse: separate; border-spacing: 0; display: table; width: auto; max-width: 100%;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 10px; overflow: hidden; }
+th, td { padding: 8px 14px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+tr:last-child td { border-bottom: 0; }
+th { background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--marker); text-align: left; font-weight: 700; }
+tr:nth-child(even) td { background: color-mix(in srgb, var(--shade) 30%, transparent); }
+
+dt { font-weight: 700; color: var(--marker); }
+dd { margin-left: 1.5em; }
+abbr { text-decoration: underline dotted var(--faint); }
+.footnote { font-size: .88em; color: var(--muted); }
+.footnote hr { margin: 1.5em 0 1em; }
+sup a { border: 0; }
