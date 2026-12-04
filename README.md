@@ -1,4 +1,4 @@
-# quire.nvim
+# ✦ quire.nvim
 
 Real Markdown rendering inside your terminal: fonts, tables and code drawn as pixels, transparent,
 in your colorscheme.
@@ -10,7 +10,7 @@ in your colorscheme.
 **1. System packages** (needs Ghostty or kitty)
 
 ```sh
-sudo pacman -S python imagemagick           # Arch
+sudo pacman -S python imagemagick           # Arch✦
 sudo dnf install python3 ImageMagick        # Fedora
 sudo emerge --ask media-gfx/imagemagick     # Gentoo
 brew install python imagemagick             # macOS
